@@ -1,0 +1,42 @@
+{
+  "name": "chronicle",
+  "version": "1.0.0",
+  "description": "Chronicle — a research agent with persistent memory (Archil Holiday Hackathon)",
+  "type": "module",
+  "scripts": {
+    "start": "tsx --env-file-if-exists=.env src/index.ts",
+    "smoke": "tsx --env-file-if-exists=.env src/smoke.ts",
+    "test": "tsx test/logic.test.ts && tsx test/pipeline.e2e.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cnxiaoma/Chronicle.git"
+  },
+  "keywords": [
+    "archil",
+    "agent",
+    "memory",
+    "ai-sdk"
+  ],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/cnxiaoma/Chronicle/issues"
+  },
+  "homepage": "https://github.com/cnxiaoma/Chronicle#readme",
+  "dependencies": {
+    "@archildata/ai-sdk": "^0.0.35",
+    "ai": "^7.1.1",
+    "disk": "^1.19.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
