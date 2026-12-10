@@ -75,18 +75,18 @@ behaving well. See [Design decisions](#design-decisions-worth-knowing).
 
 ```
 ┌──────────────────────────────────────────────┐
-│           CLI entry (src/index.ts)            │
-│        npm start -- --topic="..."             │
+│           CLI entry (src/index.ts)           │
+│        npm start -- --topic="..."            │
 ├──────────────────────────────────────────────┤
-│         Orchestration (src/pipeline.ts)       │
-│  read → fetch → digest → dedupe → append      │
-├──────────────┬────────────────┬───────────────┤
-│  Sources     │  Agent         │  Storage      │
-│  sources.ts  │  ai-sdk +      │  diskio.ts    │
-│              │  createDisk    │  knowledge.ts │
-│              │  Tools         │               │
-├──────────────┴────────────────┴───────────────┤
-│      Archil platform (Disk + exec sandbox)    │
+│         Orchestration (src/pipeline.ts)      │
+│  read → fetch → digest → dedupe → append     │
+├──────────────┬────────────────┬──────────────┤
+│  Sources     │  Agent         │  Storage     │
+│  sources.ts  │  ai-sdk +      │  diskio.ts   │
+│              │  createDisk    │  knowledge.ts│
+│              │  Tools         │              │
+├──────────────┴────────────────┴──────────────┤
+│      Archil platform (Disk + exec sandbox)   │
 └──────────────────────────────────────────────┘
 ```
 
@@ -478,7 +478,7 @@ continues. Unauthenticated GitHub Search allows roughly 10 requests per minute.
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+Apache License 2.0 — see [LICENSE](./LICENSE).
 
 ---
 
