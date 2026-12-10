@@ -6,6 +6,7 @@
   "scripts": {
     "start": "tsx --env-file-if-exists=.env src/index.ts",
     "smoke": "tsx --env-file-if-exists=.env src/smoke.ts",
+    "probe:model": "tsx --env-file-if-exists=.env src/probe-model.ts",
     "test": "tsx test/logic.test.ts && tsx test/pipeline.e2e.ts",
     "typecheck": "tsc --noEmit"
   },
@@ -26,6 +27,7 @@
   },
   "homepage": "https://github.com/cnxiaoma/Chronicle#readme",
   "dependencies": {
+    "@ai-sdk/deepseek": "^3.0.97",
     "@archildata/ai-sdk": "^0.0.35",
     "ai": "^7.1.1",
     "disk": "^1.19.1",

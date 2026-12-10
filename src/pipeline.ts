@@ -1,5 +1,6 @@
 import * as archil from "disk";
 import { generateText, isStepCount, Output } from "ai";
+import { createDeepSeek } from "@ai-sdk/deepseek";
 import { createDiskTools } from "@archildata/ai-sdk";
 import { z } from "zod";
 import {
@@ -15,7 +16,32 @@ import {
 import { appendText, logError, readText } from "./diskio.js";
 import { fetchLatest, type RawItem } from "./sources.js";
 
-const DEFAULT_MODEL = "anthropic/claude-sonnet-4.6";
+/**
+ * Default model ID on the DeepSeek API. Overridable via the `CHRONICLE_MODEL`
+ * environment variable.
+ *
+ * DeepSeek currently exposes `deepseek-flash` (V4.1 Flash) and `deepseek-v4-pro`
+ * (V4 Pro). The older `deepseek-chat` and `deepseek-reasoner` aliases were
+ * retired on 2026-07-24 and no longer resolve.
+ *
+ * Caveat: DeepSeek has no native structured output, so `Output.object()` runs in
+ * a compatibility mode that injects the JSON schema into the system message.
+ * It parses reliably in practice, but the schema is prompt-enforced rather than
+ * API-enforced.
+ */
+export const DEFAULT_MODEL = "deepseek-flash";
+
+/**
+ * Builds the language model from `DEEPSEEK_API_KEY` and `CHRONICLE_MODEL`.
+ *
+ * Throws if the key is absent, so callers get a clear error before any network
+ * call is attempted.
+ */
+export function resolveModel() {
+  const apiKey = process.env.DEEPSEEK_API_KEY;
+  if (!apiKey) throw new Error("Missing environment variable DEEPSEEK_API_KEY");
+  return createDeepSeek({ apiKey })(process.env.CHRONICLE_MODEL ?? DEFAULT_MODEL);
+}
 
 /**
  * Schema for the LLM digest: it produces content only — ids and deduplication
@@ -80,7 +106,7 @@ async function digest(
   topic: string,
   items: RawItem[],
   knownCount: number,
-  model: string,
+  model: ReturnType<typeof resolveModel>,
 ) {
   const allTools = createDiskTools(disk);
   const tools = {
@@ -126,8 +152,9 @@ export async function run(topic: string): Promise<RunResult> {
   const diskId = process.env.DISK_ID;
   if (!diskId) throw new Error("Missing environment variable DISK_ID");
   if (!process.env.ARCHIL_API_KEY) throw new Error("Missing environment variable ARCHIL_API_KEY");
+  if (!process.env.DEEPSEEK_API_KEY) throw new Error("Missing environment variable DEEPSEEK_API_KEY");
 
-  const model = process.env.CHRONICLE_MODEL ?? DEFAULT_MODEL;
+  const model = resolveModel();
   const disk = await archil.getDisk(diskId);
 
   // 1. Read memory

@@ -181,7 +181,8 @@ chronicle/
 │   ├── knowledge.ts      # Types, paths, makeId, JSONL parsing, chunking
 │   ├── diskio.ts         # Disk read/append wrappers
 │   ├── sources.ts        # GitHub Search API via serverless exec
-│   └── smoke.ts          # Connectivity checks
+│   ├── smoke.ts          # Connectivity checks
+│   └── probe-model.ts    # LLM capability probe (no Archil needed)
 ├── test/
 │   ├── logic.test.ts     # Pure logic: ids, parsing, idempotency, chunking (13 checks)
 │   └── pipeline.e2e.ts   # End-to-end loop against an in-memory disk (11 checks)
@@ -201,7 +202,7 @@ chronicle/
 
 - **Node.js 22.19 or later** (`disk` requires it). Verified on v22.23.4.
 - An Archil account with an API key and a disk
-- A Vercel AI Gateway API key
+- A DeepSeek API key
 
 ### 1. Install dependencies
 
@@ -222,8 +223,8 @@ Then fill in `.env`:
 | `ARCHIL_API_KEY` | yes | Archil API key |
 | `ARCHIL_REGION` | yes | e.g. `aws-us-east-1` |
 | `DISK_ID` | yes | ID of the disk holding the knowledge base (e.g. `dsk-...`) |
-| `AI_GATEWAY_API_KEY` | yes | Vercel AI Gateway key, used for LLM digesting |
-| `CHRONICLE_MODEL` | no | Override the default model |
+| `DEEPSEEK_API_KEY` | yes | DeepSeek API key, used for LLM digesting |
+| `CHRONICLE_MODEL` | no | Override the default model (default: `deepseek-flash`) |
 
 `.env` is loaded automatically — the `start` and `smoke` scripts pass
 `--env-file-if-exists=.env` to `tsx`. Exporting variables in your shell works too and takes
@@ -240,7 +241,7 @@ and the LLM responds. It writes nothing, so it is safe to run repeatedly.
 
 ```
 —— Chronicle smoke check ——
-✅ env              DISK_ID=dsk-...  ARCHIL_API_KEY=set
+✅ env              DISK_ID=dsk-...  ARCHIL_API_KEY=set  DEEPSEEK_API_KEY=set
 ✅ disk             my-disk (dsk-...) status ready region aws-us-east-1
 ✅ kb readable      notes/knowledge.jsonl 4096 bytes
 ✅ serverless exec  exit=0 stdout=chronicle-ok
@@ -356,6 +357,31 @@ npm run typecheck
 Runs `tsc --noEmit` over `src/` and `test/` with `strict`, `noUncheckedIndexedAccess`, and
 `verbatimModuleSyntax` enabled. Currently clean.
 
+### Model probe — DeepSeek key only
+
+```bash
+npm run probe:model
+```
+
+Verifies the LLM layer without touching Archil: no disk, no `ARCHIL_API_KEY`, no `DISK_ID` — only
+`DEEPSEEK_API_KEY`. It checks the four capabilities `digest()` depends on, because a model can
+support each one alone and still fail when they are combined:
+
+```
+—— Chronicle model probe ——
+model: deepseek-flash
+
+✅ reachable                  response "reachable"
+✅ tool calling               1 call(s)
+✅ structured output          title "MoonBit targets WebAssembly"
+✅ tools + structured output  1 finding(s): "chronicle current release vers"
+
+✅ all passed — this model can drive digest()
+```
+
+Run this after changing `CHRONICLE_MODEL`, or when the digest step fails for reasons that look
+like a schema problem rather than a network one.
+
 ### Acceptance criteria
 
 | # | Criterion | How to verify |
@@ -438,8 +464,9 @@ Almost always the path confusion described in [Two path systems](#two-path-syste
 Check that object-API keys carry no leading slash.
 
 **LLM errors mentioning the model**
-The default is `anthropic/claude-sonnet-4.6`. If your gateway does not expose it, set
-`CHRONICLE_MODEL` to a model it does.
+The default is `deepseek-flash`. The DeepSeek API currently exposes `deepseek-flash` and
+`deepseek-v4-pro`; the older `deepseek-chat` and `deepseek-reasoner` aliases were retired on
+2026-07-24 and no longer resolve. Set `CHRONICLE_MODEL` to switch.
 
 **`fetch failed (exit N)`**
 GitHub rate limiting or a network issue. It is recorded in `notes/errors.log` and the run
@@ -455,9 +482,11 @@ continues. Unauthenticated GitHub Search allows roughly 10 requests per minute.
 - **No concurrency control.** Two runs against the same disk at the same time could interleave
   appends. Run sequentially.
 - **Unauthenticated GitHub API**, so rate limits apply.
-- **Verbatim model default.** `anthropic/claude-sonnet-4.6` is the configured default but has not
-  been exercised against a live gateway in this environment; override via `CHRONICLE_MODEL` if
-  needed.
+- **Structured output runs in compatibility mode.** DeepSeek has no native structured output, so
+  the AI SDK injects the JSON schema into the system message instead of enforcing it at the API
+  level. `npm run probe:model` verifies this end to end — reachable, tool calling, structured
+  output, and tools + structured output combined. The pipeline needs a model supporting **both**
+  tool calling and structured output, so a model lacking either fails at the digest step.
 - **No deletion or editing.** Findings are append-only by design. Correcting a wrong entry means
   editing the JSONL by hand.
 

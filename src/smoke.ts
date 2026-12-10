@@ -1,6 +1,7 @@
 import * as archil from "disk";
 import { generateText } from "ai";
 import { KB_KEY } from "./knowledge.js";
+import { resolveModel } from "./pipeline.js";
 
 /**
  * Smoke check: one command verifying "disk reachable + LLM reachable".
@@ -14,12 +15,15 @@ async function main() {
   // 1. Environment variables
   const diskId = process.env.DISK_ID;
   const hasKey = Boolean(process.env.ARCHIL_API_KEY);
+  const hasLlmKey = Boolean(process.env.DEEPSEEK_API_KEY);
   checks.push({
     name: "env",
-    ok: Boolean(diskId && hasKey),
-    detail: `DISK_ID=${diskId ?? "not set"}  ARCHIL_API_KEY=${hasKey ? "set" : "not set"}`,
+    ok: Boolean(diskId && hasKey && hasLlmKey),
+    detail:
+      `DISK_ID=${diskId ?? "not set"}  ARCHIL_API_KEY=${hasKey ? "set" : "not set"}` +
+      `  DEEPSEEK_API_KEY=${hasLlmKey ? "set" : "not set"}`,
   });
-  if (!diskId || !hasKey) {
+  if (!diskId || !hasKey || !hasLlmKey) {
     report(checks);
     return;
   }
@@ -81,7 +85,7 @@ async function main() {
   // 5. LLM reachable
   try {
     const { text } = await generateText({
-      model: process.env.CHRONICLE_MODEL ?? "anthropic/claude-sonnet-4.6",
+      model: resolveModel(),
       prompt: "Reply with exactly one word: reachable",
     });
     checks.push({
